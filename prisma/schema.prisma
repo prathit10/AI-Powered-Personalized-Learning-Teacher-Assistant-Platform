@@ -1,0 +1,176 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id             String           @id @default(uuid())
+  name           String
+  email          String           @unique
+  role           String           // "TEACHER" or "STUDENT"
+  language       String           @default("en") // "en" or "gu"
+  classId        String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  studentProfile Student?
+  class          Class?           @relation(fields: [classId], references: [id])
+  teacherClasses Class[]          @relation("TeacherClasses")
+  aiInteractions AIInteraction[]
+  lessonPlans    LessonPlan[]
+}
+
+model Student {
+  id               String                 @id @default(uuid())
+  userId           String                 @unique
+  classId          String
+  grade            Int
+  learningLevel    String                 @default("AVERAGE") // "STRUGGLING", "AVERAGE", "ADVANCED"
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  user             User                   @relation(fields: [userId], references: [id])
+  class            Class                  @relation(fields: [classId], references: [id])
+  submissions      Submission[]
+  learningProfile  LearningProfile?
+  recommendations  LearningRecommendation[]
+}
+
+model Class {
+  id          String       @id @default(uuid())
+  name        String
+  grade       Int
+  subject     String
+  teacherId   String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  teacher     User         @relation("TeacherClasses", fields: [teacherId], references: [id])
+  students    Student[]
+  users       User[]
+  assessments Assessment[]
+}
+
+model Subject {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  topics    Topic[]
+}
+
+model Topic {
+  id        String   @id @default(uuid())
+  subjectId String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+}
+
+model Assessment {
+  id          String       @id @default(uuid())
+  title       String
+  subject     String
+  topic       String
+  classId     String
+  createdBy   String       // teacher user id
+  questions   String       // JSON string of questions
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  class       Class        @relation(fields: [classId], references: [id])
+  submissions Submission[]
+}
+
+model Submission {
+  id           String            @id @default(uuid())
+  assessmentId String
+  studentId    String
+  score        Float
+  submittedAt  DateTime          @default(now())
+
+  assessment   Assessment        @relation(fields: [assessmentId], references: [id])
+  student      Student           @relation(fields: [studentId], references: [id])
+  results      QuestionResult[]
+}
+
+model QuestionResult {
+  id           String     @id @default(uuid())
+  submissionId String
+  questionId   String
+  topic        String
+  correct      Boolean
+  answer       String
+  createdAt    DateTime   @default(now())
+
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model LearningProfile {
+  id             String   @id @default(uuid())
+  studentId      String   @unique
+  strengths      String   // JSON array of strings
+  weaknesses     String   // JSON array of strings
+  supportLevel   String   // "ON_TRACK", "NEEDS_ATTENTION", "AT_RISK"
+  recommendation String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  student        Student  @relation(fields: [studentId], references: [id])
+}
+
+model LearningRecommendation {
+  id             String   @id @default(uuid())
+  studentId      String
+  topic          String
+  recommendation String
+  reason         String
+  status         String   @default("PENDING") // "PENDING", "COMPLETED"
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  student        Student  @relation(fields: [studentId], references: [id])
+}
+
+model LessonPlan {
+  id        String   @id @default(uuid())
+  teacherId String
+  subject   String
+  topic     String
+  content   String   // JSON string with structured lesson plan
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teacher   User     @relation(fields: [teacherId], references: [id])
+}
+
+model Resource {
+  id        String   @id @default(uuid())
+  title     String
+  topic     String
+  source    String   // "IBM SkillsBuild", "OER", "Teacher"
+  url       String
+  language  String   @default("en")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AIInteraction {
+  id        String   @id @default(uuid())
+  userId    String
+  agent     String   // e.g. "TeacherAssistant", "Tutor"
+  input     String
+  output    String
+  timestamp DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+}
