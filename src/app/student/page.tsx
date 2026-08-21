@@ -13,7 +13,7 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     if (user) {
-      getStudentDashboardData(user.id).then(setData)
+      getStudentDashboardData().then(setData)
     }
   }, [user])
 

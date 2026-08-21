@@ -299,7 +299,7 @@ export async function generateAssessment(title: string, topic: string, subject: 
   const teacherClass = await prisma.class.findFirst()
   if (!teacherClass) throw new Error("No class found to attach assessment to.")
 
-  let questionsData = []
+  let questionsData: any[] = []
 
   // If the user has provided a Gemini API Key, use the real LLM!
   if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
